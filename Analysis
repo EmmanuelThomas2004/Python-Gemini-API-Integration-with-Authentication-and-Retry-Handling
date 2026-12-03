@@ -1,0 +1,45 @@
+import requests
+import json
+import time
+import os
+from dotenv import load_dotenv
+load_dotenv()
+api_key = os.getenv("GEMINI_API_KEY")
+if api_key:
+    print("API KEY FOUND")
+else:
+    print("Please load API Key")
+for attempt in range(5):
+    try:
+        url = "https://generativelanguage.googleapis.com/v1beta/interactions"
+        headers = {
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key}
+        payload = {
+            "model" : "gemini-3.5-flash-lite",
+            "input" : "who is the best music director in world"
+        }
+        response = requests.post(url,headers=headers,json = payload,timeout=30)
+        if response.status_code ==  429:
+            print("Rate limit exceeded")
+        elif response.status_code == 503:
+            print("Server Unavilable")
+        response.raise_for_status()
+        print("Success")
+        data = response.json()
+        answer = data["steps"][-1]["content"][0]["text"]
+        print(answer)
+        break
+    except requests.exceptions.RequestException as e:
+        print("Request error",e)
+        if e.response is not None:
+            print("Server response error:",e.response.text)
+            if attempt <  4:
+                wait_time  = 5 * (1+ attempt)
+                time.sleep(wait_time)
+                print(f"request waiting for {wait_time} seconds")
+
+
+
+
+
